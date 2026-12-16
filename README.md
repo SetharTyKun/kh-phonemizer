@@ -3,9 +3,12 @@
 [![PyPI](https://img.shields.io/pypi/v/kh-phonemizer)](https://pypi.org/project/kh-phonemizer/)
 [![Python](https://img.shields.io/pypi/pyversions/kh-phonemizer)](https://pypi.org/project/kh-phonemizer/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-Hugging%20Face-yellow)](https://huggingface.co/spaces/sethartykun/kh-phonemizer)
 
 Turns Khmer text into sound symbols (IPA), for Khmer text-to-speech.
 Rule-based, careful Phnom Penh reading, following Chuon Nath's dictionary.
+
+**Try it in your browser, no install needed:** [kh-phonemizer demo on Hugging Face](https://huggingface.co/spaces/sethartykun/kh-phonemizer)
 
 ```python
 from kh_phonemizer import phonemize

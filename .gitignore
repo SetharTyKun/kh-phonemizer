@@ -26,3 +26,6 @@ backup/
 # Personal notes (kept locally, not published)
 docs/roadmap.md
 docs/review-list.txt
+
+# Hugging Face demo files (kept locally; the live copy is on Hugging Face)
+space/
