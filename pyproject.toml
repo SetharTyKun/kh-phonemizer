@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,10 +7,23 @@ name = "kh-phonemizer"
 version = "0.1.0"
 description = "Khmer text to IPA sound symbols, rule-based, following Chuon Nath's dictionary"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{name = "Sethar TyKun"}]
 requires-python = ">=3.9"
 dependencies = []
+keywords = ["khmer", "phonemizer", "g2p", "ipa", "tts", "text-to-speech", "cambodian"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing :: Linguistic",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+
+[project.urls]
+Homepage = "https://github.com/SetharTyKun/kh-phonemizer"
+Source = "https://github.com/SetharTyKun/kh-phonemizer"
+Issues = "https://github.com/SetharTyKun/kh-phonemizer/issues"
 
 [tool.setuptools]
 packages = ["kh_phonemizer"]

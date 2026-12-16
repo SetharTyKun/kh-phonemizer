@@ -15,9 +15,22 @@ phonemize("ខ្ញុំទៅផ្សារ", with_words=True)
 
 Syllables are separated by " . ", sounds by spaces.
 
-## Install (on your own computer)
+## Install
 
 ```
+pip install kh-phonemizer
+```
+
+Or straight from GitHub:
+
+```
+pip install git+https://github.com/SetharTyKun/kh-phonemizer.git
+```
+
+To work on the code itself:
+
+```
+git clone https://github.com/SetharTyKun/kh-phonemizer.git
 cd kh-phonemizer
 pip install -e .
 ```
