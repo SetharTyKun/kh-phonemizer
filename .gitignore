@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Your test text and its output (often copied from news, podcasts or comics,
+# which you should not publish)
+input.txt
+output.txt
+tests/test_results.txt
+
+# Local backups (old versions, not part of the project)
+backup/
+
+# Personal notes (kept locally, not published)
+docs/roadmap.md
+docs/review-list.txt

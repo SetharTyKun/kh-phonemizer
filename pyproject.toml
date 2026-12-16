@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kh-phonemizer"
+version = "0.1.0"
+description = "Khmer text to IPA sound symbols, rule-based, following Chuon Nath's dictionary"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Sethar TyKun"}]
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools]
+packages = ["kh_phonemizer"]
+
+[tool.setuptools.package-data]
+kh_phonemizer = ["data/*.csv", "data/*.txt"]
