@@ -1,5 +1,9 @@
 # kh-phonemizer
 
+[![PyPI](https://img.shields.io/pypi/v/kh-phonemizer)](https://pypi.org/project/kh-phonemizer/)
+[![Python](https://img.shields.io/pypi/pyversions/kh-phonemizer)](https://pypi.org/project/kh-phonemizer/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Turns Khmer text into sound symbols (IPA), for Khmer text-to-speech.
 Rule-based, careful Phnom Penh reading, following Chuon Nath's dictionary.
 
@@ -13,45 +17,48 @@ phonemize("ខ្ញុំទៅផ្សារ", with_words=True)
 # [('ខ្ញុំ', 'k ɲ o m'), ('ទៅ', 't ɨw'), ('ផ្សារ', 'pʰ s aː')]
 ```
 
-Syllables are separated by " . ", sounds by spaces.
-
 ## Install
 
 ```
 pip install kh-phonemizer
 ```
 
-Or straight from GitHub:
+Or the latest version straight from GitHub:
 
 ```
 pip install git+https://github.com/SetharTyKun/kh-phonemizer.git
 ```
 
-To work on the code itself:
+Python 3.9 or newer. No other packages needed.
 
-```
-git clone https://github.com/SetharTyKun/kh-phonemizer.git
-cd kh-phonemizer
-pip install -e .
-```
+## Usage
 
-## Try it with a file
+```python
+from kh_phonemizer import phonemize, phonemize_word, split_words
 
-Put Khmer text in `input.txt`, then:
-
-```
-python3 run.py
+phonemize("ថ្ងៃនេះក្ដៅណាស់")      # whole text -> one sound string per word
+phonemize_word("សៀវភៅ")           # one word   -> 's iə w . pʰ ɨw'
+split_words("ថ្ងៃនេះក្ដៅណាស់")    # only cut the text into words
 ```
 
-The sounds are written to `output.txt`, with a Khmer word that has the same vowel,
-so you can check by ear.
+Output format: sounds are separated by spaces, syllables by ` . `.
+
+| Input | Output |
+|---|---|
+| `ទឹក` | `t ɨ k` |
+| `មនុស្ស` | `m ĕə ʔ . n u h` |
+| `២០២៦` | `p iː . p ŏə n . m pʰ ɨj . p r a m . m uə j` |
+| `012 345 678` | read as សូន្យ ដប់ពីរ សាមសិបបួន ហាសិបប្រាំមួយ ចិតសិបប្រាំបី |
+| `podcast` | `pʰ ɑ t . kʰ aː h` |
+
+Words the splitter does not know are still read by the rules.
 
 ## What it handles
 
 - Khmer words: both consonant series, vowels, clusters, ់ ៉ ៊ ៍ ័ ៈ ៗ ៌
-- Chuon Nath readings for Pali and Sanskrit words (`kh_phonemizer/data/chuon-nath.csv`)
+- Chuon Nath readings for Pali and Sanskrit words
 - Numbers (១២៥, 2.5, 1,500,000), phone numbers (+855 / 0...), dates (១៥/០៨/២០២៦)
-- English words (`data/english.csv`), otherwise spelled letter by letter
+- English words from a small list, otherwise spelled letter by letter
 
 ## Which source wins
 
@@ -60,13 +67,50 @@ so you can check by ear.
 3. The author's ear (native Phnom Penh speaker), where 1 and 2 are silent
 4. AI reviews only when they quote one of the above
 
-See `docs/sources.md`.
+See [`docs/sources.md`](docs/sources.md).
 
-## Tests
+## Limitations
+
+- Careful reading style. Casual Phnom Penh speech (dropped r, reduced syllables) is not modelled yet.
+- The word list (`units.txt`) has about 1,100 words, so rare words may be split into pieces.
+- Many Pali and Sanskrit words still need Chuon Nath readings.
+- The English word list is small.
+
+## Working on the code
+
+```
+git clone https://github.com/SetharTyKun/kh-phonemizer.git
+cd kh-phonemizer
+pip install -e .
+```
+
+Try it with a file: put Khmer text in `input.txt` (in the project folder), then
+
+```
+python3 run.py
+```
+
+The sounds are written to `output.txt`, each with a Khmer word that has the same vowel,
+so a native speaker can check them by ear.
+
+Run the tests after any change:
 
 ```
 python3 check_tests.py
 ```
+
+## Contributing
+
+Most fixes are a line in a data file:
+
+| To fix... | Edit |
+|---|---|
+| a word that is split wrongly | `kh_phonemizer/data/units.txt` (one word per line) |
+| a Pali/Sanskrit word read wrongly | `kh_phonemizer/data/chuon-nath.csv` (Chuon Nath's reading, written out in syllables) |
+| an English word | `kh_phonemizer/data/english.csv` (how Khmer speakers say it, in Khmer letters) |
+
+Add the word and its correct sound to `tests/tests.csv`, run `python3 check_tests.py`,
+then open a pull request.
 
 ## Files
 
@@ -76,7 +120,7 @@ python3 check_tests.py
 | `kh_phonemizer/my_splitter.py` | cuts text into words |
 | `kh_phonemizer/data/` | sound tables, word list, Chuon Nath readings, English |
 | `tests/tests.csv` | words with their correct sounds |
-| `docs/` | roadmap, sources, review list |
+| `docs/sources.md` | sources and which one wins |
 
 ## License
 
