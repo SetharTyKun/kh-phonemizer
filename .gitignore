@@ -29,3 +29,6 @@ docs/review-list.txt
 
 # Hugging Face demo files (kept locally; the live copy is on Hugging Face)
 space/
+
+# Phase 7 review sheet (holds khmerphonemizer output; only the final gold list is published)
+tests/gold/review.csv

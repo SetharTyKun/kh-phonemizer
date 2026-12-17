@@ -71,6 +71,13 @@ EXCEPTIONS = {
     "ទំហំ": "t u m . h u m",               # ហ takes the 2nd series here (Wikipedia, series assimilation)
     "ព្រហើន": "p r ɔ . h əː n",             # same (SIL Khmer Character Specification 4.5)
     "កុំព្យូទ័រ": "k o m . p j uː . t əː",  # English loan: -័រ = əː (SIL 5.2.3)
+    "បញ្ហា": "ɓ a ɲ . h aː",  # native speaker
+    "សមធម៌": "s ɑ m . m ĕə ʔ . tʰ ŏə",  # native speaker
+    "សាជីវកម្ម": "s aː . c iː . ʋ ĕə ʔ . k a m",  # native speaker
+    "ធុរកិច្ច": "tʰ u . r ĕə ʔ . k ə c",  # native speaker
+    "បរិយាបន្ន": "p a ʔ . r e . j aː . ɓ a n",  # native speaker
+    "សហ": "s a ʔ . h a ʔ",  # native speaker
+    "បន្ត": "ɓ ɑ n . t ɑː",  # native speaker
     "ក៏": "k ɑː",                          # ៏ adds nothing
     "ដ៏": "ɗ ɑː",
     "ឱ្យ": "ʔaoj",                         # same word as ឲ្យ
@@ -127,6 +134,15 @@ def inherent_vowel(series, final_ipa, has_bantak):
         return "ɑː"
     # k ŋ j p m keep ɔː (រក រង រយ លប គម); other finals give short ŭə (Chuon Nath: ជន [ជន់], ពល់)
     return "ɔː" if final_ipa in ("k", "ŋ", "j", "p", "m") else "ŭə"
+
+
+# Pali/Sanskrit double consonants: the same letter twice, or a letter + its aspirated pair
+GEMINATE_PAIRS = {("ក", "ខ"), ("គ", "ឃ"), ("ច", "ឆ"), ("ជ", "ឈ"), ("ដ", "ឋ"), ("ឌ", "ឍ"),
+                  ("ត", "ថ"), ("ទ", "ធ"), ("ប", "ផ"), ("ព", "ភ")}
+
+
+def is_geminate(a, b):
+    return a == b or (a, b) in GEMINATE_PAIRS
 
 
 ASSIMILATE = [True]    # series assimilation on (off while reading English respellings)
@@ -219,7 +235,9 @@ def read_syllable(word, i, force_series=None):
 
     # final consonant: a consonant not followed by a vowel sign or subscript
     final_ipa = None
-    if i < len(word) and word[i] in CONSONANTS:
+    # a vowel ending in ះ (ះ ោះ េះ ុះ ិះ) already closes the syllable: the next letter
+    # starts a new one (បោះ|ឆ្នោត, គ្រោះ|ថ្នាក់, ព្រះ|មហាក្សត្រ)
+    if i < len(word) and word[i] in CONSONANTS and not sign.endswith("ះ"):
         nxt = word[i + 1] if i + 1 < len(word) else ""
         if nxt == COENG and sign and i + 3 < len(word) and word[i + 2] == "រ":
             nxt = "cluster"                    # ទី|ក្រុង: after a vowel sign, C្រ is the next onset
@@ -242,9 +260,12 @@ def read_syllable(word, i, force_series=None):
             # otherwise the next syllable starts at the subscript letter (position i)
             nxt = None
         if nxt is not None and nxt in CONSONANTS and (i + 2 == len(word) or word[i + 2] == BANTAK
-                                                      or FINAL_CHAIN_RE.fullmatch(word[i + 1:])):
+                                                      or FINAL_CHAIN_RE.fullmatch(word[i + 1:])
+                                                      or (not sign and i + 3 < len(word) and word[i + 2] == COENG
+                                                          and is_geminate(word[i + 1], word[i + 3]))):
             nxt = None                         # C + last letter: C starts a new syllable (ទា|ហរ in ឧទាហរណ៍)
                                                # also before a silent final cluster (អា|រម្ម in អារម្មណ៍)
+                                               # and before a Pali double consonant (ស|កម្ម|ភាព)
         if nxt is not None and nxt != "cluster" and nxt not in VOWEL_CHARS and nxt not in (MUSIKATOAN, TRIISAP):
             final_ipa = FINALS.get(word[i], "?")
             i += 1
@@ -348,11 +369,13 @@ def phonemize_word(word, with_refs=False):
 
 
 def load_chuon_nath():
-    """Chuon Nath's dictionary readings, written out in Khmer syllables (data/chuon-nath.csv)."""
+    """Chuon Nath's dictionary readings (data/chuon-nath.csv): word,[bracket]
+    with the syllables of the bracket separated by - , e.g. ស្វាគមន៍,[ស្វា-គំ]."""
     table = {}
     if os.path.exists(os.path.join(HERE, "data", "chuon-nath.csv")):
         for r in read_csv("chuon-nath.csv"):
-            table[r["word"].strip()] = r["respelling"].split()
+            bracket = r["bracket"].strip().strip("[]")
+            table[r["word"].strip()] = [s for s in bracket.split("-") if s.strip()]
     return table
 
 
@@ -579,6 +602,7 @@ def _phonemize_word(word, with_refs=False, rules_only=False):
     out, refs, i = [], [], 0
     LAST_SERIES[0] = None
     first_vowel = None
+    last_vowel = last_series = None
     while i < len(word):
         start = i
         # series carry-over: a subscript ង ញ ន ម យ រ ល វ starting a syllable takes the
@@ -592,11 +616,36 @@ def _phonemize_word(word, with_refs=False, rules_only=False):
         # Only for the 2nd syllable: longer words often keep their own series (Wikipedia).
         # Also after អ (អនាគត = ʔɑ.naː.kŭət, native speaker). Other words go in EXCEPTIONS (សាលា).
         elif (ASSIMILATE[0] and len(out) == 1 and word[i] in OW_SONORANTS
+              and not (i + 3 < len(word) and word[i + 2] == COENG and is_geminate(word[i + 1], word[i + 3]))
               and LAST_SERIES[0] == "aw" and first_vowel and first_vowel.startswith("ɑ")
               and first_vowel != "ɑː"):
             force = "aw"
         prev_last = out[-1].split()[-1] if out else ""
+        # Pali double consonant (វត្ត, មច្ឆ, ទស្ស, កម្ម): Chuon Nath reads the first half like ◌័
+        # and the second half, when another syllable follows, as a short syllable with ៈ:
+        # វត្តមាន [វ័ត-តៈ-មាន], សកម្មភាព [សៈ-កាំ-មៈ-ភាប], ទស្សនា [ទ័ស-សៈ-ន៉ា]
+        gem = (i >= 2 and word[i - 1] == COENG and word[i - 2] in CONSONANTS
+               and word[i] in CONSONANTS and is_geminate(word[i - 2], word[i]))
+        if gem and out and last_vowel in ("ɑ", "ɑː", "ɔ", "ɔː", "ŭə"):
+            parts = out[-1].split()
+            for j in range(1, len(parts)):
+                if parts[j] == last_vowel:
+                    parts[j] = "a" if last_series == "aw" else "ŏə"
+                    break
+            out[-1] = " ".join(parts)
+        if (gem and i + 1 < len(word) and word[i + 1] in CONSONANTS
+                and not (i + 2 < len(word) and word[i + 2] == COENG)):
+            series, onset = CONSONANTS[word[i]]
+            ipa = onset + (" a ʔ" if series == "aw" else " ĕə ʔ")
+            if prev_last == "p" and ipa.startswith("ɓ"):
+                ipa = "p" + ipa[1:]
+            out.append(ipa)
+            LAST_SERIES[0] = series
+            last_vowel, last_series = None, series
+            i += 1
+            continue
         ipa, i, vowel = read_syllable(word, i, force)
+        last_vowel, last_series = vowel, LAST_SERIES[0]
         if not out:
             first_vowel = vowel
         # doubled ប្ប: the second ប is p, not ɓ (វប្បធម៌ = ʋŏəp.pɑ...) - Wiktionary
@@ -613,7 +662,7 @@ def _phonemize_word(word, with_refs=False, rules_only=False):
     return " . ".join(out)
 
 
-PUNCTUATION = "។៕?!,.\"'()«»"
+PUNCTUATION = "។៕៖?!,.\"'()«»"
 
 
 def read_input_file():

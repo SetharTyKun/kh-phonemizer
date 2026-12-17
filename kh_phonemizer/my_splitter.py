@@ -60,28 +60,50 @@ if __name__ == "__main__":
 # Longest match can grab too much: លើកិច្ច -> លើក + [ិច្ច].
 # This version tries every way to cut the chunk and keeps the one with the
 # fewest unknown letters, then the fewest pieces: លើកិច្ច -> លើ + កិច្ច.
+# A cut is only allowed between whole syllables, never inside one: not before a vowel
+# sign or a subscript, and not right after ្ (បង្កើន must not become បង + ្កើន).
+COENG = "\u17D2"
+
+
+def can_cut(text, i):
+    if i == 0 or i == len(text):
+        return True
+    ch, prev = text[i], text[i - 1]
+    if prev == COENG or ch == COENG:
+        return False
+    if "\u17B6" <= ch <= "\u17D3" or ch == "\u17DD":   # vowel signs and other marks
+        return False
+    if i + 1 < len(text) and text[i + 1] in "\u17CB\u17CD":
+        return False                   # a letter with ់ or ៍ ends the syllable before it (ចំណាត់)
+    return True
+
+
 def split_text_best(text, units):
     unit_set = set(units)
     longest = max(len(u) for u in units)
     n = len(text)
+    cuts = [can_cut(text, i) for i in range(n + 1)]
     INF = float("inf")
     best = [(INF, INF)] * (n + 1)      # (unknown letters, pieces) to reach position i
     best[0] = (0, 0)
     step = [None] * (n + 1)            # how we reached position i
     for i in range(n):
-        if best[i][0] == INF:
+        if best[i][0] == INF or not cuts[i]:
             continue
         unknown, pieces = best[i]
         for j in range(i + 1, min(n, i + longest) + 1):
-            if text[i:j] in unit_set:
+            if cuts[j] and text[i:j] in unit_set:
                 cand = (unknown, pieces + 1)
                 if cand < best[j]:
                     best[j] = cand
                     step[j] = (i, True)
-        cand = (unknown + 1, pieces + 1)   # one unknown letter
-        if cand < best[i + 1]:
-            best[i + 1] = cand
-            step[i + 1] = (i, False)
+        k = i + 1                          # one unknown syllable (up to the next place we may cut)
+        while k < n and not cuts[k]:
+            k += 1
+        cand = (unknown + (k - i), pieces + 1)
+        if cand < best[k]:
+            best[k] = cand
+            step[k] = (i, False)
     pieces = []
     i = n
     while i > 0:

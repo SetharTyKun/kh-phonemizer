@@ -109,7 +109,7 @@ Most fixes are a line in a data file:
 | To fix... | Edit |
 |---|---|
 | a word that is split wrongly | `kh_phonemizer/data/units.txt` (one word per line) |
-| a Pali/Sanskrit word read wrongly | `kh_phonemizer/data/chuon-nath.csv` (Chuon Nath's reading, written out in syllables) |
+| a Pali/Sanskrit word read wrongly | `kh_phonemizer/data/chuon-nath.csv`: `word,[bracket]` with Chuon Nath's full reading, syllables split by `-` (e.g. `ស្វាគមន៍,[ស្វា-គំ]`) |
 | an English word | `kh_phonemizer/data/english.csv` (how Khmer speakers say it, in Khmer letters) |
 
 Add the word and its correct sound to `tests/tests.csv`, run `python3 check_tests.py`,
