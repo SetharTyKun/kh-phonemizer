@@ -61,7 +61,7 @@ Words the splitter does not know are still read by the rules.
 - Khmer words: both consonant series, vowels, clusters, ់ ៉ ៊ ៍ ័ ៈ ៗ ៌
 - Chuon Nath readings for Pali and Sanskrit words
 - Numbers (១២៥, 2.5, 1,500,000), phone numbers (+855 / 0...), dates (១៥/០៨/២០២៦)
-- English words from a small list, otherwise spelled letter by letter
+- English words: the Khmer way of saying common loanwords (`english.csv`), about 126,000 words from CMUdict, acronyms like ABA spelled letter by letter
 
 ## Which source wins
 
@@ -77,7 +77,7 @@ See [`docs/sources.md`](docs/sources.md).
 - Careful reading style. Casual Phnom Penh speech (dropped r, reduced syllables) is not modelled yet.
 - The word list (`units.txt`) has about 1,100 words, so rare words may be split into pieces.
 - Many Pali and Sanskrit words still need Chuon Nath readings.
-- The English word list is small.
+- English words are mapped to the nearest Khmer sounds (no g, v, z, sh), and names not in CMUdict are spelled letter by letter.
 
 ## Working on the code
 
@@ -128,3 +128,5 @@ then open a pull request.
 ## License
 
 MIT. Copyright (c) 2026 Sethar TyKun.
+
+The English pronunciations come from [CMUdict](https://github.com/cmusphinx/cmudict), Copyright (C) 1993-2015 Carnegie Mellon University, BSD 2-clause license (see `kh_phonemizer/data/cmudict-LICENSE.txt`).

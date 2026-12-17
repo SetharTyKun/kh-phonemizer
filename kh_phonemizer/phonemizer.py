@@ -15,6 +15,8 @@ import os
 import re
 import sys
 
+from .english import cmu_phones, english_ipa
+
 HERE = os.path.dirname(os.path.abspath(__file__))   # the package folder (holds data/)
 
 # Initial consonants: letter -> (series, ipa). From the consonant table we agreed on.
@@ -57,6 +59,18 @@ EXCEPTIONS = {
     "ព័ត៌មាន": "p ŏə . ɗ ɑː . m iə n",      # medial ៌ (Chuon Nath [ព័រដ៏មាន])
     "ចង្កឹះ": "c ɑ ŋ . k ə h",
     "នំបុ័ង": "n um . p a ŋ",               # French loan (pain)
+    "សាលា": "s aː . l aː",                 # series assimilation after a long syllable (Wiktionary សា-ល៉ា)
+    "ប្រយុទ្ធ": "p r ɑ . j u t",            # keeps its own series (loanword, Huffman 1970)
+    "ឧកញ៉ា": "ʔ o k . ɲ aː",              # ឧ varies by word (SIL 5.2.4.3); ok here (native speaker)
+    "អាយុ": "ʔ aː . j u ʔ",                # final ុ is said here, unlike ធាតុ (Wiktionary; Huffman 1970)
+    "សាធុ": "s aː . tʰ u ʔ",               # same (Wiktionary)
+    "សាមញ្ញ": "s aː . m ɑ ɲ",              # ម in the aw series, like សាលា (native speaker)
+    "ព្រហស្បតិ៍": "p r ɔ . h ŭə h",         # ហ takes the 2nd series, like ព្រហើន (native speaker)
+    "តុ": "t o k",                         # table (Wikipedia Khmer script: exception)
+    "ឥដ្ឋ": "ʔ ə t",                       # brick: final ដ្ឋ silent (Wiktionary)
+    "ទំហំ": "t u m . h u m",               # ហ takes the 2nd series here (Wikipedia, series assimilation)
+    "ព្រហើន": "p r ɔ . h əː n",             # same (SIL Khmer Character Specification 4.5)
+    "កុំព្យូទ័រ": "k o m . p j uː . t əː",  # English loan: -័រ = əː (SIL 5.2.3)
     "ក៏": "k ɑː",                          # ៏ adds nothing
     "ដ៏": "ɗ ɑː",
     "ឱ្យ": "ʔaoj",                         # same word as ឲ្យ
@@ -115,16 +129,17 @@ def inherent_vowel(series, final_ipa, has_bantak):
     return "ɔː" if final_ipa in ("k", "ŋ", "j", "p", "m") else "ŭə"
 
 
+ASSIMILATE = [True]    # series assimilation on (off while reading English respellings)
 LAST_SERIES = [None]   # series of the last syllable read (for series carry-over)
 
 
 def read_syllable(word, i, force_series=None):
     """Read one syllable starting at position i. Returns (ipa, next_i, vowel)."""
     ch = word[i]
-    start = i
     parts = []
 
     if ch in INDEPENDENTS:
+        LAST_SERIES[0] = None
         parts.append(INDEPENDENTS[ch])
         i += 1
         if i < len(word) and word[i] in CONSONANTS and (i + 1 == len(word) or word[i + 1] not in VOWEL_CHARS | {COENG}):
@@ -154,8 +169,9 @@ def read_syllable(word, i, force_series=None):
             ipa = ipa2                         # ហ្ស ហ្គ ហ្ប write z, g, b in loanwords; we have no z/g/b, so ហ is dropped
         else:
             ipa = ipa + " " + ipa2
-        if c2 not in OW_SONORANTS:             # series comes from C2 unless C2 is ង ញ ន ម យ រ ល វ
-            series = s2
+        if c2 not in OW_SONORANTS and not (CONSONANTS[ch][1] == "h" and c2 in "សគប"):
+            series = s2                        # series comes from C2 unless C2 is ង ញ ន ម យ រ ល វ
+                                               # ហ្គ ហ្ស ហ្ប are loan sounds: first series (Wikipedia)
         i += 2
     # ុ + ័ is ៉ written below (there is no room above): មុ័ត = ម៉័ត = mat (Chuon Nath សមត្ថ [សៈមុ័ត-ថៈ])
     if i + 1 < len(word) and word[i] == "ុ" and word[i + 1] == SAMYOK:
@@ -207,6 +223,13 @@ def read_syllable(word, i, force_series=None):
         nxt = word[i + 1] if i + 1 < len(word) else ""
         if nxt == COENG and sign and i + 3 < len(word) and word[i + 2] == "រ":
             nxt = "cluster"                    # ទី|ក្រុង: after a vowel sign, C្រ is the next onset
+        if (nxt == COENG and word[i] == "ហ" and i + 2 < len(word) and word[i + 2] == "វ"
+                and (i + 3 == len(word) or word[i + 3] in CONSONANTS)):
+            final_ipa = "f"                    # ហ្វ closing a syllable is f (អហ្វ|ឡាញ = offline, យូនីសេហ្វ)
+            i += 3
+            nxt = None
+        elif nxt == COENG and word[i] == "ហ" and i + 2 < len(word) and word[i + 2] in "វគសប":
+            nxt = "cluster"                    # កា|ហ្វេ: ហ្វ ហ្គ ហ្ស ហ្ប are one loan sound, never split
         if nxt == COENG:
             # C ្ C in the middle: first C ends this syllable, the subscript starts the next one
             final_ipa = FINALS.get(word[i], "?")
@@ -214,10 +237,14 @@ def read_syllable(word, i, force_series=None):
             # a subscript at the very end (មិត្ត, មនុស្ស) is silent
             if i + 1 == len(word) or (i + 1 < len(word) and word[i + 1] == BANTAK):
                 i = len(word)
+            elif FINAL_CHAIN_RE.fullmatch(word[i:]):
+                i = len(word)                  # two subscripts at the end are silent too (សាស្ត្រ = saːh, SIL)
             # otherwise the next syllable starts at the subscript letter (position i)
             nxt = None
-        if nxt is not None and nxt in CONSONANTS and (i + 2 == len(word) or word[i + 2] == BANTAK):
+        if nxt is not None and nxt in CONSONANTS and (i + 2 == len(word) or word[i + 2] == BANTAK
+                                                      or FINAL_CHAIN_RE.fullmatch(word[i + 1:])):
             nxt = None                         # C + last letter: C starts a new syllable (ទា|ហរ in ឧទាហរណ៍)
+                                               # also before a silent final cluster (អា|រម្ម in អារម្មណ៍)
         if nxt is not None and nxt != "cluster" and nxt not in VOWEL_CHARS and nxt not in (MUSIKATOAN, TRIISAP):
             final_ipa = FINALS.get(word[i], "?")
             i += 1
@@ -283,8 +310,10 @@ def build_vowel_refs():
 VOWEL_REFS = build_vowel_refs()
 
 
+FINAL_CHAIN_RE = re.compile("[\u1780-\u17A2](\u17D2[\u1780-\u17A2])+\u17CB?")
 DOUBLE_END_RE = re.compile("([\u1780-\u17A2])([\u1780-\u17A2])\u17D2\\2[\u17B7\u17BB]$")
 LONG_END_RE = re.compile("([\u17B6\u17B8\u17BC\u17BD\u17C1\u17C2\u17C4\u17C0\u17BF])([\u1780-\u17A2])[\u17B7\u17BB]$")
+ROBAT_MID_RE = re.compile("[\u1780-\u17A2]\u17CC(?=[\u1780-\u17A2])")
 ROBAT_END_RE = re.compile("([\u1780-\u17A2])[\u1780-\u17A2]\u17CC$")
 # Every output is cut into the same set of sound symbols, so a sound such as m or h
 # is always its own symbol (ɑm -> ɑ m, ŭəh -> ŭə h). Longest symbols are matched first.
@@ -463,11 +492,46 @@ def english_to_khmer(word):
     return [ENGLISH_LETTERS[ch.upper()] for ch in word], False
 
 
-def _phonemize_word(word, with_refs=False):
+def is_acronym(word):
+    """ABA, NGO, USA: two or more capitals are spelled letter by letter."""
+    return len(word) >= 2 and word.isupper()
+
+
+def _english_respelling(khmer):
+    """Read a Khmer respelling of an English word. A final -័រ is əː in English loans
+    (ម៉ាណេជ័រ = manager, SIL Khmer Character Specification 5.2.3), not ŏə as in Khmer words."""
+    ASSIMILATE[0] = False                     # respellings are written for the plain series
+    try:
+        ipa = _phonemize_word(khmer)
+    finally:
+        ASSIMILATE[0] = True
+    if khmer.endswith("\u17D0\u179A"):
+        parts = ipa.split(" ")
+        if parts and parts[-1] in ("ŏə", "a"):
+            parts[-1] = "əː"
+        ipa = " ".join(parts)
+    return ipa
+
+
+WHOLE_WORD_ONLY = {"តុ"}   # exceptions that apply to the whole word only, not to a respelled syllable
+
+
+def _phonemize_word(word, with_refs=False, rules_only=False):
     if is_english(word):
+        # English: 1) data/english.csv (the Khmer way of saying it)  2) ABA, NGO: spelled
+        # 3) CMUdict (english.py)  4) not found: spelled letter by letter
+        if word.lower() not in ENGLISH_WORDS and not is_acronym(word):
+            ipa = english_ipa(word)
+            if ipa:
+                return (ipa, "English (CMUdict)") if with_refs else ipa
         khmer, known = english_to_khmer(word)
-        ipa = " . ".join(_phonemize_word(w) for w in khmer)
-        note = "English: " + " ".join(khmer) + ("" if known else "  (spelled letter by letter - add to data/english.csv?)")
+        ipa = " . ".join(_english_respelling(w) for w in khmer)
+        if known:
+            note = "English: " + " ".join(khmer)
+        elif is_acronym(word):
+            note = "English letters: " + " ".join(khmer)
+        else:
+            note = "English: " + " ".join(khmer) + "  (not found, spelled letter by letter - add to data/english.csv?)"
         return (ipa, note) if with_refs else ipa
     if DATE_RE.match(word):
         khmer = date_to_khmer(word)
@@ -491,14 +555,15 @@ def _phonemize_word(word, with_refs=False):
         return (ipa, "ends in -កម្ម") if with_refs else ipa
     if word in CHUON_NATH:
         # read Chuon Nath's respelling with our own rules, one syllable at a time
-        ipa = " . ".join(_phonemize_word(syl) for syl in CHUON_NATH[word])
+        # (a whole-word exception such as តុ = tok must not change a respelled syllable: តុលា = to.laː)
+        ipa = " . ".join(_phonemize_word(syl, rules_only=True) for syl in CHUON_NATH[word])
         return (ipa, "Chuon Nath") if with_refs else ipa
     if word.endswith(LEKATOV):               # ៗ : say the word twice
         once = _phonemize_word(word[:-1].strip(), with_refs)
         if with_refs:
             return once[0] + " . " + once[0], once[1]
         return once + " . " + once
-    if word in EXCEPTIONS:
+    if word in EXCEPTIONS and not (rules_only and word in WHOLE_WORD_ONLY):
         return (EXCEPTIONS[word], "exception list") if with_refs else EXCEPTIONS[word]
     word = SILENT_RE.sub("", word)            # letters under ៍ are silent
     # Pali/Sanskrit endings (Wiktionary):
@@ -507,9 +572,13 @@ def _phonemize_word(word, with_refs=False):
     #  long vowel + C + ◌ិ/◌ុ at the end: ◌ិ/◌ុ is silent  (ជាតិ = ciət, ធាតុ = tʰiət, ភូមិ = pʰuːm)
     word = LONG_END_RE.sub("\\1\\2", word)
     word = ROBAT_END_RE.sub("\\1\u17D0\u179A", word)   # word-final C + C៌ reads like C័រ (ធម៌ = tʰŏə)
-    if word in EXCEPTIONS:
+    word = ROBAT_MID_RE.sub("", word)        # C៌ with no vowel inside a word is silent (អាថ៌|កំបាំង, SIL 5.3.3)
+    word = word.replace("\u17CC", "")        # C៌ + vowel: the consonant is said normally (មាគ៌ា = miə.kiə, SIL 5.3.3)
+    if word in EXCEPTIONS and not (rules_only and word in WHOLE_WORD_ONLY):
         return (EXCEPTIONS[word], "exception list") if with_refs else EXCEPTIONS[word]
     out, refs, i = [], [], 0
+    LAST_SERIES[0] = None
+    first_vowel = None
     while i < len(word):
         start = i
         # series carry-over: a subscript ង ញ ន ម យ រ ល វ starting a syllable takes the
@@ -517,8 +586,19 @@ def _phonemize_word(word, with_refs=False):
         force = None
         if i > 0 and word[i - 1] == COENG and word[i] in OW_SONORANTS and LAST_SERIES[0]:
             force = LAST_SERIES[0]
+        # series assimilation (Wikipedia "Khmer script", Huffman 1970, Sok 2016): after a short
+        # first-series first syllable, a second syllable starting with ង ញ ន ម យ រ ល វ is read
+        # in the first series too (ប្រមូល = prɑ.moul, សមុទ្រ = sɑ.mot, ដំរី = ɗɑm.rəj).
+        # Only for the 2nd syllable: longer words often keep their own series (Wikipedia).
+        # Also after អ (អនាគត = ʔɑ.naː.kŭət, native speaker). Other words go in EXCEPTIONS (សាលា).
+        elif (ASSIMILATE[0] and len(out) == 1 and word[i] in OW_SONORANTS
+              and LAST_SERIES[0] == "aw" and first_vowel and first_vowel.startswith("ɑ")
+              and first_vowel != "ɑː"):
+            force = "aw"
         prev_last = out[-1].split()[-1] if out else ""
         ipa, i, vowel = read_syllable(word, i, force)
+        if not out:
+            first_vowel = vowel
         # doubled ប្ប: the second ប is p, not ɓ (វប្បធម៌ = ʋŏəp.pɑ...) - Wiktionary
         if ipa and prev_last == "p" and ipa.startswith("ɓ"):
             ipa = "p" + ipa[1:]
@@ -549,6 +629,14 @@ def read_input_file():
 _UNITS = []
 
 
+def _join_hyphen(m):
+    """e-mail -> email if the joined word is known (english.csv or CMUdict), else two words."""
+    joined = m.group(1) + m.group(2)
+    if joined.lower() in ENGLISH_WORDS or cmu_phones(joined):
+        return joined
+    return m.group(1) + " " + m.group(2)
+
+
 def split_words(text):
     """Cut Khmer text into words with the splitter (my_splitter.py + data/units.txt).
     Numbers, dates, phone numbers and English words are kept whole.
@@ -559,6 +647,9 @@ def split_words(text):
     # dates: keep ១៥/០៨/២០២៦ together (the / is hidden as § until the end)
     text = re.sub("([0-9០-៩]{1,2})/([0-9០-៩]{1,2})(/[0-9០-៩]{2,4})?",
                   lambda m: " " + m.group(0).replace("/", "§") + " ", text)
+    text = re.sub("([A-Za-z]+)-([A-Za-z]+)", _join_hyphen, text)   # e-mail -> email, Wi-Fi -> WiFi
+    text = re.sub("(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])", " ", text)   # COVID-19 -> COVID 19
+    text = text.replace("@", " at ")                     # sethar@gmail.com -> sethar at gmail com
     text = re.sub("([A-Za-z]+)", " \\1 ", text)          # English words stand on their own (G20 -> G 20)
     # numbers stand on their own (២០២៦, ១២៥នាក់); keep 2.5 and 1,500,000 together
     text = re.sub("(?<![0-9០-៩§])([0-9០-៩]+(?:[.,§][0-9០-៩]+)*)", " \\1 ", text)

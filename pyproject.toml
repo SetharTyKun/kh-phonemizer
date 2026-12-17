@@ -29,4 +29,4 @@ Issues = "https://github.com/SetharTyKun/kh-phonemizer/issues"
 packages = ["kh_phonemizer"]
 
 [tool.setuptools.package-data]
-kh_phonemizer = ["data/*.csv", "data/*.txt"]
+kh_phonemizer = ["data/*.csv", "data/*.txt", "data/*.gz"]
