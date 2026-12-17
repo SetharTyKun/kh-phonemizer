@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kh-phonemizer"
-version = "0.2.0"
+version = "0.2.1"
 description = "Khmer text to IPA sound symbols, rule-based, following Chuon Nath's dictionary"
 readme = "README.md"
 license = "MIT"

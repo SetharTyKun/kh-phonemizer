@@ -78,6 +78,11 @@ EXCEPTIONS = {
     "បរិយាបន្ន": "p a ʔ . r e . j aː . ɓ a n",  # native speaker
     "សហ": "s a ʔ . h a ʔ",  # native speaker
     "បន្ត": "ɓ ɑ n . t ɑː",  # native speaker
+    "អន្តរជាតិ": "ʔ ɑ n . t a ʔ . r a ʔ . c iə t",  # native speaker
+    "កុមារី": "k o . m iə . r əj",  # native speaker
+    "ពលរដ្ឋ": "p ŭə l . r ŏə t",  # native speaker
+    "មិត្តភក្តិ": "m ɨ t . pʰ ĕə k",  # native speaker
+    "ធារ៉ាចន្តា": "tʰ iə . r aː . c ə n . ɗ aː",  # name, native speaker
     "ក៏": "k ɑː",                          # ៏ adds nothing
     "ដ៏": "ɗ ɑː",
     "ឱ្យ": "ʔaoj",                         # same word as ឲ្យ
@@ -698,6 +703,8 @@ def split_words(text):
                   lambda m: " " + m.group(0).replace("/", "§") + " ", text)
     text = re.sub("([A-Za-z]+)-([A-Za-z]+)", _join_hyphen, text)   # e-mail -> email, Wi-Fi -> WiFi
     text = re.sub("(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])", " ", text)   # COVID-19 -> COVID 19
+    text = re.sub("(?<=[\u1780-\u17DD])-(?=[\u1780-\u17DD])", " ", text)  # កម្ពុជា-ថៃ -> កម្ពុជា ថៃ
+    text = re.sub("(?<=[\u1780-\u17D2]):", "\u17C8", text)        # កុម្ភ: (typed colon) -> កុម្ភៈ
     text = text.replace("@", " at ")                     # sethar@gmail.com -> sethar at gmail com
     text = re.sub("([A-Za-z]+)", " \\1 ", text)          # English words stand on their own (G20 -> G 20)
     # numbers stand on their own (២០២៦, ១២៥នាក់); keep 2.5 and 1,500,000 together
