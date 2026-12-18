@@ -83,6 +83,21 @@ EXCEPTIONS = {
     "ពលរដ្ឋ": "p ŭə l . r ŏə t",  # native speaker
     "មិត្តភក្តិ": "m ɨ t . pʰ ĕə k",  # native speaker
     "ធារ៉ាចន្តា": "tʰ iə . r aː . c ə n . ɗ aː",  # name, native speaker
+    "គណនី": "k ĕə ʔ . n a ʔ . n iː",  # native speaker (គៈ-ណៈ-នី)
+    "ផ្សព្វផ្សាយ": "pʰ s a p . pʰ s aː j",  # native speaker (ផ្សាប់-ផ្សាយ)
+    "គាំទ្រ": "k ŏə m . t r ɔː",  # native speaker (គាំ-ទ្រ); a final C្រ after a vowel is usually silent (មិត្រ)
+    "បុគ្គល": "ɓ o k . k ŭə l",  # native speaker (បុក-គល)
+    "សាធារណជន": "s aː . tʰ iə . r ĕə ʔ . n a ʔ . c ŭə n",  # សាធារណៈ [សា-ធា-រៈ-ណៈ] (Chuon Nath) + ជន
+    "ឯកឧត្តម": "ʔ ae . ʔ o t . ɗ ɑ m",  # native speaker (ឯ-អុត-ដំ)
+    "សុវត្ថិភាព": "s o . ʋ aː t . tʰ e . pʰ iə p",  # native speaker (សុ-វ៉ាត-ថិ-ភាព)
+    "យុវជន": "j u . ʋ ĕə ʔ . c ŭə n",  # native speaker (យុ-វៈ-ជន)
+    "លម្អ": "l ɔ m . ʔ ɑː",  # native speaker (លម-អ)
+    "រចនា": "r ɔ . c ɑ . n iə",  # native speaker (រ-ច-នា)
+    "ប្រព្រឹត្ត": "p r ɑː . p r ɨ t",  # native speaker (ប្រ-ព្រឹត)
+    "បរិស្ថាន": "ɓ ɑ . r e . tʰ aː n",  # native speaker (ប-រ៉ិ-ឋាន)
+    "អនឡាញ": "ʔ ɑː n . l aː ɲ",  # English loan "online", native speaker (អន-ឡាញ)
+    "អនុញ្ញាត": "ʔ ɑ . n u . ɲ aː t",  # native speaker (អ-នុ-ញ៉ាត)
+    "សណ្តាប់ធ្នាប់": "s ɑ n . ɗ a p . tʰ n ŏə p",  # native speaker (សន់-ដាប់-ធ្នាប់)
     "ក៏": "k ɑː",                          # ៏ adds nothing
     "ដ៏": "ɗ ɑː",
     "ឱ្យ": "ʔaoj",                         # same word as ឲ្យ
@@ -244,13 +259,18 @@ def read_syllable(word, i, force_series=None):
 
     # final consonant: a consonant not followed by a vowel sign or subscript
     final_ipa = None
+    gem_end = False
     # a vowel ending in ះ (ះ ោះ េះ ុះ ិះ) already closes the syllable: the next letter
     # starts a new one (បោះ|ឆ្នោត, គ្រោះ|ថ្នាក់, ព្រះ|មហាក្សត្រ)
     # អ never closes a syllable: it always starts the next one (លំ|អ, ចៅ|អធិរាជ)
     if i < len(word) and word[i] in CONSONANTS and word[i] != "អ" and not sign.endswith("ះ"):
         nxt = word[i + 1] if i + 1 < len(word) else ""
-        if nxt == COENG and sign and i + 3 < len(word) and word[i + 2] == "រ":
-            nxt = "cluster"                    # ទី|ក្រុង: after a vowel sign, C្រ is the next onset
+        if nxt == COENG and sign and i + 3 < len(word) and (
+                word[i + 2] == "រ" or word[i] in ASPIRATED or word[i:i + 3] in NATIVE_CLUSTERS):
+            nxt = "cluster"                    # after a vowel sign, C្C is the next onset when it is a
+                                               # native cluster: C្រ (ទី|ក្រុង), an aspirated first letter
+                                               # (ថ្លៃ|ថ្នូ, ទី|ផ្សារ, កាំ|ភ្លើង) or ប្អ ប្ល ក្ល ម្ត ម្ដ
+                                               # (Pali splits like សិក|សា start with an unaspirated letter)
         if (nxt == COENG and word[i] == "ហ" and i + 2 < len(word) and word[i + 2] == "វ"
                 and (i + 3 == len(word) or (word[i + 3] in CONSONANTS and i + 4 < len(word)
                                      and word[i + 4] != BANTAK))):
@@ -265,6 +285,8 @@ def read_syllable(word, i, force_series=None):
             i += 2                             # skip the final and ្
             # a subscript at the very end (មិត្ត, មនុស្ស) is silent
             if i + 1 == len(word) or (i + 1 < len(word) and word[i + 1] == BANTAK):
+                if not sign and is_geminate(word[i - 2], word[i]):
+                    gem_end = True             # វត្ត = វ័ត, like វត្តមាន [វ័ត-តៈ-មាន] (Chuon Nath)
                 i = len(word)
             elif FINAL_CHAIN_RE.fullmatch(word[i:]):
                 i = len(word)                  # two subscripts at the end are silent too (សាស្ត្រ = saːh, SIL)
@@ -284,7 +306,12 @@ def read_syllable(word, i, force_series=None):
     if has_bantak:
         i += 1
 
-    if sign == "ាំ" and final_ipa == "ŋ":
+    if gem_end and series == "ow" and final_ipa in ("t", "c", "k", "p"):
+        # word-final Pali double consonant after a second-series letter, stop ending:
+        # វត្ត = វ័ត (Chuon Nath វត្តមាន [វ័ត-តៈ-មាន]), រដ្ឋ = រ័ត (ពលរដ្ឋ, native speaker).
+        # Not nasal endings: អារម្មណ៍ is [អា-រ៉ម់] in Chuon Nath.
+        parts.append("ŏə")
+    elif sign == "ាំ" and final_ipa == "ŋ":
         # ◌ាំង is one unit: aw aŋ, ow ĕəŋ (ow not yet checked by ear)
         parts.append("a" if series == "aw" else "ĕə")
     elif sign == "ា" and has_bantak:
@@ -345,6 +372,8 @@ VOWEL_REFS = build_vowel_refs()
 FINAL_CHAIN_RE = re.compile("[\u1780-\u17A2](\u17D2[\u1780-\u17A2])+\u17CB?")
 DOUBLE_END_RE = re.compile("([\u1780-\u17A2])([\u1780-\u17A2])\u17D2\\2[\u17B7\u17BB]$")
 LONG_END_RE = re.compile("([\u17B6\u17B8\u17BC\u17BD\u17C1\u17C2\u17C4\u17C0\u17BF])([\u1780-\u17A2])[\u17B7\u17BB]$")
+ASPIRATED = set("ខឆឋថផឈឍធភឃ")
+NATIVE_CLUSTERS = {"ប្អ", "ប្ល", "ក្ល", "ម្ត", "ម្ដ"}
 TRIISAP_ORDER_RE = re.compile("([\u1780-\u17A2])([\u17C9\u17CA])(\u17D2[\u1780-\u17A2])")
 ROBAT_MID_RE = re.compile("[\u1780-\u17A2]\u17CC(?=[\u1780-\u17A2])")
 ROBAT_END_RE = re.compile("([\u1780-\u17A2])[\u1780-\u17A2]\u17CC$")
@@ -676,7 +705,7 @@ def _phonemize_word(word, with_refs=False, rules_only=False):
     return " . ".join(out)
 
 
-PUNCTUATION = "។៕៖?!,.\"'()«»"
+PUNCTUATION = "។៕៖?!,.\"'()«»…“”‘’"
 
 
 def read_input_file():
