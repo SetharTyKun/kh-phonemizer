@@ -163,7 +163,7 @@ def read_syllable(word, i, force_series=None):
         LAST_SERIES[0] = None
         parts.append(INDEPENDENTS[ch])
         i += 1
-        if i < len(word) and word[i] in CONSONANTS and (i + 1 == len(word) or word[i + 1] not in VOWEL_CHARS | {COENG}):
+        if i < len(word) and word[i] in CONSONANTS and word[i] != "អ" and (i + 1 == len(word) or word[i + 1] not in VOWEL_CHARS | {COENG, MUSIKATOAN, TRIISAP}):
             parts.append(FINALS.get(word[i], "?"))
             i += 1
         return " ".join(p for p in parts if p), i, None
@@ -221,6 +221,10 @@ def read_syllable(word, i, force_series=None):
             i += 1
             if i + 1 < len(word) and word[i] == COENG and i + 2 == len(word):
                 i = len(word)                  # silent subscript at the end (ស័ព្ទ)
+            elif i < len(word) and word[i] == COENG and FINAL_CHAIN_RE.fullmatch(word[i - 1:]):
+                i = len(word)                  # silent final chain (សុភ័ក្ដ្រ)
+            elif i + 1 < len(word) and word[i] == COENG:
+                i += 1                         # the subscript starts the next syllable (ច័ន្ទ|បូរណ៍)
         if final_ipa == "j":
             # ◌័យ: aw aj, ow ɨj (ភ័យ "phey", ជ័យ "chey")
             parts.append("aj" if series == "aw" else "ɨj")
@@ -242,12 +246,14 @@ def read_syllable(word, i, force_series=None):
     final_ipa = None
     # a vowel ending in ះ (ះ ោះ េះ ុះ ិះ) already closes the syllable: the next letter
     # starts a new one (បោះ|ឆ្នោត, គ្រោះ|ថ្នាក់, ព្រះ|មហាក្សត្រ)
-    if i < len(word) and word[i] in CONSONANTS and not sign.endswith("ះ"):
+    # អ never closes a syllable: it always starts the next one (លំ|អ, ចៅ|អធិរាជ)
+    if i < len(word) and word[i] in CONSONANTS and word[i] != "អ" and not sign.endswith("ះ"):
         nxt = word[i + 1] if i + 1 < len(word) else ""
         if nxt == COENG and sign and i + 3 < len(word) and word[i + 2] == "រ":
             nxt = "cluster"                    # ទី|ក្រុង: after a vowel sign, C្រ is the next onset
         if (nxt == COENG and word[i] == "ហ" and i + 2 < len(word) and word[i + 2] == "វ"
-                and (i + 3 == len(word) or word[i + 3] in CONSONANTS)):
+                and (i + 3 == len(word) or (word[i + 3] in CONSONANTS and i + 4 < len(word)
+                                     and word[i + 4] != BANTAK))):
             final_ipa = "f"                    # ហ្វ closing a syllable is f (អហ្វ|ឡាញ = offline, យូនីសេហ្វ)
             i += 3
             nxt = None
@@ -339,6 +345,7 @@ VOWEL_REFS = build_vowel_refs()
 FINAL_CHAIN_RE = re.compile("[\u1780-\u17A2](\u17D2[\u1780-\u17A2])+\u17CB?")
 DOUBLE_END_RE = re.compile("([\u1780-\u17A2])([\u1780-\u17A2])\u17D2\\2[\u17B7\u17BB]$")
 LONG_END_RE = re.compile("([\u17B6\u17B8\u17BC\u17BD\u17C1\u17C2\u17C4\u17C0\u17BF])([\u1780-\u17A2])[\u17B7\u17BB]$")
+TRIISAP_ORDER_RE = re.compile("([\u1780-\u17A2])([\u17C9\u17CA])(\u17D2[\u1780-\u17A2])")
 ROBAT_MID_RE = re.compile("[\u1780-\u17A2]\u17CC(?=[\u1780-\u17A2])")
 ROBAT_END_RE = re.compile("([\u1780-\u17A2])[\u1780-\u17A2]\u17CC$")
 # Every output is cut into the same set of sound symbols, so a sound such as m or h
@@ -593,6 +600,8 @@ def _phonemize_word(word, with_refs=False, rules_only=False):
         return once + " . " + once
     if word in EXCEPTIONS and not (rules_only and word in WHOLE_WORD_ONLY):
         return (EXCEPTIONS[word], "exception list") if with_refs else EXCEPTIONS[word]
+    word = word.replace("\u17CE", "")        # ៎ (kakabat, an exclamation mark) has no sound
+    word = TRIISAP_ORDER_RE.sub("\\1\\3\\2", word)   # typed ហ៊្វ = ហ្វ៊ (៉ ៊ belong after the subscript)
     word = SILENT_RE.sub("", word)            # letters under ៍ are silent
     # Pali/Sanskrit endings (Wiktionary):
     #  doubled consonant + ◌ិ/◌ុ at the end reads like ◌ា + ់  (ប្រវត្តិ = prɑ.ʋŏət, សម្បត្តិ = sɑm.ɓat)
