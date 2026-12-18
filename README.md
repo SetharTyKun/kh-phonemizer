@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-Hugging%20Face-yellow)](https://huggingface.co/spaces/sethartykun/kh-phonemizer)
 
-Turns Khmer text into sound symbols (IPA), for Khmer text-to-speech.
+**Convert Khmer text to IPA.** A Khmer phonemizer (grapheme-to-phoneme, G2P) for Khmer text-to-speech (TTS).
 Rule-based, careful Phnom Penh reading, following Chuon Nath's dictionary.
 
 **Try it in your browser, no install needed:** [kh-phonemizer demo on Hugging Face](https://huggingface.co/spaces/sethartykun/kh-phonemizer)
@@ -75,7 +75,7 @@ See [`docs/sources.md`](docs/sources.md).
 ## Limitations
 
 - Careful reading style. Casual Phnom Penh speech (dropped r, reduced syllables) is not modelled yet.
-- The word list (`units.txt`) has about 1,100 words, so rare words may be split into pieces.
+- The word list (`units.txt`) has about 1,400 words, so rare words may be split into pieces.
 - Many Pali and Sanskrit words still need Chuon Nath readings.
 - English words are mapped to the nearest Khmer sounds (no g, v, z, sh), and names not in CMUdict are spelled letter by letter.
 
