@@ -4,20 +4,26 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kh-phonemizer"
-version = "0.2.1"
-description = "Convert Khmer text to IPA: a rule-based Khmer phonemizer (G2P) for text-to-speech, following Chuon Nath's dictionary"
+version = "0.2.2"
+description = "Khmer phonemizer (G2P): convert Khmer text to IPA for text-to-speech, following Chuon Nath's dictionary"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Sethar TyKun"}]
 requires-python = ">=3.9"
 dependencies = []
-keywords = ["khmer", "khmer-to-ipa", "ipa", "phonemizer", "g2p", "grapheme-to-phoneme", "pronunciation", "tts", "text-to-speech", "cambodian"]
+keywords = ["khmer", "khmer-language", "khmer-phonemizer", "khmer-g2p", "khmer-to-ipa", "khmer-tts", "cambodian", "cambodia", "phonemizer", "g2p", "grapheme-to-phoneme", "ipa", "phonetic-transcription", "pronunciation", "tts", "text-to-speech", "speech", "nlp"]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Operating System :: OS Independent",
     "Topic :: Text Processing :: Linguistic",
     "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
 [project.urls]
@@ -26,6 +32,7 @@ Documentation = "https://sethartykun.github.io/kh-phonemizer/"
 Demo = "https://huggingface.co/spaces/sethartykun/kh-phonemizer"
 Source = "https://github.com/SetharTyKun/kh-phonemizer"
 Issues = "https://github.com/SetharTyKun/kh-phonemizer/issues"
+"Text to speech" = "https://github.com/SetharTyKun/kh-tts"
 
 [tool.setuptools]
 packages = ["kh_phonemizer"]

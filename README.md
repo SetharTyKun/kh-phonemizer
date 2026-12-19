@@ -8,7 +8,13 @@
 **Convert Khmer text to IPA.** A Khmer phonemizer (grapheme-to-phoneme, G2P) for Khmer text-to-speech (TTS).
 Rule-based, careful Phnom Penh reading, following Chuon Nath's dictionary.
 
+Use it to get the pronunciation of Khmer (Cambodian) words as IPA phonetic transcription, to prepare text for
+a Khmer TTS voice, or to study how Khmer is read. Pure Python, no dependencies, MIT license.
+
 **Try it in your browser, no install needed:** [kh-phonemizer demo on Hugging Face](https://huggingface.co/spaces/sethartykun/kh-phonemizer)
+
+**Want to hear it?** [kh-tts](https://github.com/SetharTyKun/kh-tts) uses kh-phonemizer to speak Khmer:
+`pip install kh-tts` · [try the voice in your browser](https://huggingface.co/spaces/sethartykun/kh-tts)
 
 ```python
 from kh_phonemizer import phonemize
