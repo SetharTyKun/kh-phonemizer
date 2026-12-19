@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kh-phonemizer"
-version = "0.2.2"
+version = "0.2.3"
 description = "Khmer phonemizer (G2P): convert Khmer text to IPA for text-to-speech, following Chuon Nath's dictionary"
 readme = "README.md"
 license = "MIT"
