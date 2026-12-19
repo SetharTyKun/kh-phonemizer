@@ -93,6 +93,9 @@ EXCEPTIONS = {
     "យុវជន": "j u . ʋ ĕə ʔ . c ŭə n",  # native speaker (យុ-វៈ-ជន)
     "លម្អ": "l ɔ m . ʔ ɑː",  # native speaker (លម-អ)
     "រចនា": "r ɔ . c ɑ . n iə",  # native speaker (រ-ច-នា)
+    "ភក្ដិ": "pʰ ĕə k",  # native speaker (ភ័ក)
+    "ឧបសគ្គ": "ʔ u p . p a ʔ . s a k",  # native speaker (អ៊ុប-ប៉ៈ-សាក់)
+    "នោះ": "n u h",  # native speaker (នុះ), like នេះ = និះ
     "ប្រព្រឹត្ត": "p r ɑː . p r ɨ t",  # native speaker (ប្រ-ព្រឹត)
     "បរិស្ថាន": "ɓ ɑ . r e . tʰ aː n",  # native speaker (ប-រ៉ិ-ឋាន)
     "អនឡាញ": "ʔ ɑː n . l aː ɲ",  # English loan "online", native speaker (អន-ឡាញ)
@@ -373,7 +376,7 @@ FINAL_CHAIN_RE = re.compile("[\u1780-\u17A2](\u17D2[\u1780-\u17A2])+\u17CB?")
 DOUBLE_END_RE = re.compile("([\u1780-\u17A2])([\u1780-\u17A2])\u17D2\\2[\u17B7\u17BB]$")
 LONG_END_RE = re.compile("([\u17B6\u17B8\u17BC\u17BD\u17C1\u17C2\u17C4\u17C0\u17BF])([\u1780-\u17A2])[\u17B7\u17BB]$")
 ASPIRATED = set("ខឆឋថផឈឍធភឃ")
-NATIVE_CLUSTERS = {"ប្អ", "ប្ល", "ក្ល", "ម្ត", "ម្ដ"}
+NATIVE_CLUSTERS = {"ប្អ", "ប្ល", "ក្ល", "ម្ត", "ម្ដ", "ស្ដ"}
 TRIISAP_ORDER_RE = re.compile("([\u1780-\u17A2])([\u17C9\u17CA])(\u17D2[\u1780-\u17A2])")
 ROBAT_MID_RE = re.compile("[\u1780-\u17A2]\u17CC(?=[\u1780-\u17A2])")
 ROBAT_END_RE = re.compile("([\u1780-\u17A2])[\u1780-\u17A2]\u17CC$")
@@ -613,6 +616,11 @@ def _phonemize_word(word, with_refs=False, rules_only=False):
         khmer = number_to_khmer(word)
         ipa = " . ".join(_phonemize_word(w) for w in khmer)
         return (ipa, "number: " + "".join(khmer)) if with_refs else ipa
+    if TA_SUB in word and not rules_only and word not in CHUON_NATH and word not in EXCEPTIONS:
+        # ្ត and ្ដ look the same, so texts often type ្ត for ្ដ: if the ្ដ spelling is a known word, read that
+        alt = word.replace(TA_SUB, DA_SUB)
+        if alt in CHUON_NATH or alt in EXCEPTIONS or alt in units_set():
+            return _phonemize_word(alt, with_refs)
     if word.endswith("កម្ម") and len(word) > 4 and word not in CHUON_NATH and word not in EXCEPTIONS:
         # -កម្ម at the end of a compound is read កាំ, like the word itself (Chuon Nath: កម្ម (កាំ))
         ipa = _phonemize_word(word[:-4]) + " . " + _phonemize_word("កម្ម")
@@ -719,6 +727,15 @@ def read_input_file():
 
 
 _UNITS = []
+_UNITS_SET = set()
+TA_SUB, DA_SUB = "\u17d2\u178f", "\u17d2\u178a"
+
+
+def units_set():
+    if not _UNITS_SET:
+        from .my_splitter import load_units
+        _UNITS_SET.update(load_units(os.path.join(HERE, "data", "units.txt")))
+    return _UNITS_SET
 
 
 def _join_hyphen(m):

@@ -27,6 +27,7 @@ backup/
 docs/roadmap.md
 docs/review-list.txt
 docs/evaluation.md
+CLAUDE.md
 
 # Hugging Face demo files (kept locally; the live copy is on Hugging Face)
 space/
